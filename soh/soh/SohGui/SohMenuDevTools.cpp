@@ -2,12 +2,16 @@
 #include <ship/Context.h>
 
 #include "SohMenu.h"
+#include "soh/Enhancements/debugger/FreeCam.h"
 
 extern "C" {
 extern PlayState* gPlayState;
 }
 
 void WarpPointsWidget(WidgetInfo& info);
+void FreeCamWidget(WidgetInfo& info) {
+    FreeCam_DrawUI();
+}
 
 namespace SohGui {
 
@@ -231,6 +235,12 @@ void SohMenu::AddMenuDevTools() {
         .WindowName("GfxDebugger##SoH")
         .HideInSearch(true)
         .Options(WindowButtonOptions().Tooltip("Enables the separate Gfx Debugger Window."));
+
+    // FreeCam
+    path.sidebarName = "FreeCam";
+    path.column = SECTION_COLUMN_1;
+    AddSidebarEntry("Dev Tools", path.sidebarName, 1);
+    AddWidget(path, "FreeCam", WIDGET_CUSTOM).CustomFunction(FreeCamWidget).HideInSearch(true);
 }
 
 } // namespace SohGui

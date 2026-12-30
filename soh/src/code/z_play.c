@@ -13,6 +13,7 @@
 #include "soh/ResourceManagerHelpers.h"
 #include "soh/SaveManager.h"
 #include "soh/framebuffer_effects.h"
+#include "soh/Enhancements/debugger/FreeCam.h"
 
 #include <time.h>
 #include <assert.h>
@@ -1618,6 +1619,10 @@ void Play_Draw(PlayState* play) {
     }
 
 Play_Draw_skip:
+
+    if (FreeCam_IsEnabled() && play->frameAdvCtx.enabled) {
+        play->view.unk_124 = 1;
+    }
 
     if (play->view.unk_124 != 0) {
         Camera_Update(GET_ACTIVE_CAM(play));

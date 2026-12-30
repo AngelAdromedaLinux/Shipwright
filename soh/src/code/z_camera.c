@@ -10,6 +10,7 @@
 #include "soh/Enhancements/controls/Mouse.h"
 #include "soh/Enhancements/game-interactor/GameInteractor_Hooks.h"
 #include "soh/Enhancements/savestate_serialize.h"
+#include "soh/Enhancements/debugger/FreeCam.h"
 
 s16 Camera_ChangeSettingFlags(Camera* camera, s16 setting, s16 flags);
 s32 Camera_RequestModeImpl(Camera* camera, s16 requestedMode, u8 forceModeChange);
@@ -7539,6 +7540,62 @@ Vec3s Camera_Update(Camera* camera) {
             osSyncPrintf("camera: cut out %x\n", camera);
         }
         return camera->inputDir;
+    }
+
+    {
+        static Player* sFreeCamSavedPlayer = NULL;
+        static ActorFunc sFreeCamSavedDraw = NULL;
+        static s32 sFreeCamHidLink = 0;
+
+        if (player != sFreeCamSavedPlayer) {
+            sFreeCamSavedPlayer = player;
+            sFreeCamSavedDraw = (player != NULL) ? player->actor.draw : NULL;
+            sFreeCamHidLink = 0;
+        }
+
+        if (FreeCam_IsEnabled()) {
+            if (player != NULL && FreeCam_ShouldHideLink()) {
+                if (!sFreeCamHidLink && player->actor.draw != NULL) {
+                    sFreeCamSavedDraw = player->actor.draw;
+                    player->actor.draw = NULL;
+                    sFreeCamHidLink = 1;
+                }
+            } else if (player != NULL && sFreeCamHidLink) {
+                player->actor.draw = sFreeCamSavedDraw;
+                sFreeCamHidLink = 0;
+            }
+
+            if (camera->status == CAM_STAT_ACTIVE) {
+                float fcEye[3] = { camera->eye.x, camera->eye.y, camera->eye.z };
+                float fcAt[3] = { camera->at.x, camera->at.y, camera->at.z };
+                float fcUp[3] = { 0.0f, 1.0f, 0.0f };
+                float fcFov = camera->fov;
+
+                FreeCam_UpdateC(fcEye, fcAt, fcUp, &fcFov);
+
+                viewEye.x = fcEye[0];
+                viewEye.y = fcEye[1];
+                viewEye.z = fcEye[2];
+                viewAt.x = fcAt[0];
+                viewAt.y = fcAt[1];
+                viewAt.z = fcAt[2];
+                viewUp.x = fcUp[0];
+                viewUp.y = fcUp[1];
+                viewUp.z = fcUp[2];
+
+                View_SetScale(&camera->play->view, 1.0f);
+                camera->play->view.fovy = fcFov;
+                func_800AA358(&camera->play->view, &viewEye, &viewAt, &viewUp);
+
+                if (FreeCam_ShouldHideHud()) {
+                    Camera_UpdateInterface(0);
+                }
+            }
+            return camera->inputDir;
+        } else if (player != NULL && sFreeCamHidLink) {
+            player->actor.draw = sFreeCamSavedDraw;
+            sFreeCamHidLink = 0;
+        }
     }
 
     sUpdateCameraDirection = false;
